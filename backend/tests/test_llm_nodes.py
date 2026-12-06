@@ -189,12 +189,13 @@ def test_judge_reports_api_failures(monkeypatch, fake_chat_client):
 
 def test_build_context_prefers_explanations_and_falls_back_to_reasoning():
     docs = [
-        {"metadata": {"type": "fact", "explanation": "Fact explanation."}},
-        {"metadata": {"type": "counter-perspective", "reasoning": "Perspective reasoning."}},
+        {"metadata": {"explanation": "Fact explanation.", "reasoning": "Unused reasoning."}},
         {"metadata": {"type": "other"}},
+        {"metadata": {"explanation": " \n", "reasoning": "Perspective reasoning."}},
+        {"metadata": None},
     ]
 
-    assert chat_llm.build_context(docs) == "Fact explanation.\nPerspective reasoning.\n"
+    assert chat_llm.build_context(docs) == "Fact explanation.\nPerspective reasoning."
 
 
 def test_ask_llm_sends_the_question_with_the_retrieved_context(monkeypatch, fake_chat_client):

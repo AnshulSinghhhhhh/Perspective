@@ -46,6 +46,6 @@ def search_pinecone(query: str, top_k: int = RAG_TOP_K):
     matches = []
     for match in results["matches"]:
         matches.append(
-            {"id": match["id"], "score": match["score"], "metadata": match["metadata"]}
+            {"id": match["id"], "score": match["score"], "metadata": match.get("metadata")}
         )
     return matches

@@ -37,14 +37,22 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 
 def build_context(docs):
-    return "\n".join(
-        f"{m['metadata'].get('explanation') or m['metadata'].get('reasoning', '')}"
-        for m in docs
-    )
+    snippets = []
+    for doc in docs:
+        metadata = doc["metadata"] or {}
+        for field in ("explanation", "reasoning"):
+            value = metadata.get(field)
+            if isinstance(value, str) and value.strip():
+                snippets.append(value.strip())
+                break
+    return "\n".join(snippets)
 
 
 def ask_llm(question, docs):
     context = build_context(docs)
+    if not context:
+        return "I couldn't find any stored evidence to answer this question."
+
     logger.debug(f"Generated context for LLM:\n{context}")
     prompt = f"""You are an assistant that answers based on context.
 

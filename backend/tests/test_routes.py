@@ -3,6 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.modules.chat import llm_processing as chat_llm
 from app.modules.langgraph_nodes.generate_perspective import PerspectiveOutput
 from app.routes import routes
 from main import app
@@ -91,6 +92,27 @@ def test_chat_answers_from_the_retrieved_context(client, backend):
     assert response.json() == {"answer": "Because of why."}
     assert backend["search"] == ("Why?",)
     assert backend["ask"] == ("Why?", backend["matches"])
+
+
+@pytest.mark.parametrize(
+    "matches",
+    [
+        [],
+        [{"id": "legacy", "score": 0.8}],
+        [{"id": "blank", "score": 0.8, "metadata": {"explanation": " \n", "reasoning": "\t"}}],
+        [{"id": "non-text", "score": 0.8, "metadata": {"explanation": True, "reasoning": 42}}],
+    ],
+)
+def test_chat_returns_fallback_without_calling_the_model(client, fake_index, fake_chat_client, monkeypatch, matches):
+    fake_index.matches = matches
+    groq = fake_chat_client("An answer without evidence.")
+    monkeypatch.setattr(chat_llm, "client", groq)
+
+    response = client.post("/api/chat", json={"message": "What did the article find?"})
+
+    assert response.status_code == HTTP_OK
+    assert response.json() == {"answer": "I couldn't find any stored evidence to answer this question."}
+    assert groq.requests == []
 
 
 @pytest.mark.parametrize("path", ["/api/bias", "/api/process"])

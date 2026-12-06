@@ -159,7 +159,7 @@ Errors: [400](#400-bad-request-unsafe-url) for an unsafe URL, [422](#422-unproce
 
 ## `POST /api/chat`
 
-Embeds the message, retrieves the `RAG_TOP_K` (5) closest chunks from Pinecone, and asks `CHAT_MODEL` to answer using only that context. Retrieval is not filtered by article: it searches every analysis stored by `/api/process`.
+Embeds the message, retrieves the `RAG_TOP_K` (5) closest chunks from Pinecone, and asks `CHAT_MODEL` to answer from the available fact explanations and perspective reasoning. Retrieval is not filtered by article: it searches every analysis stored by `/api/process`.
 
 ### Request body (`ChatQuery`)
 
@@ -175,11 +175,13 @@ Embeds the message, retrieves the `RAG_TOP_K` (5) closest chunks from Pinecone, 
 
 | Field    | Type   | Description         |
 |----------|--------|---------------------|
-| `answer` | string | The model's answer  |
+| `answer` | string | The model's answer or a message that no stored evidence was found |
 
 ```json
 { "answer": "Critics say the budget funds new projects but not the maintenance backlog..." }
 ```
+
+If retrieval succeeds but yields no usable text, the API returns `{"answer": "I couldn't find any stored evidence to answer this question."}` without calling the chat model.
 
 Errors: [422](#422-unprocessable-entity-invalid-body) for an invalid body; [500](#500-internal-server-error) if Pinecone or Groq fails.
 
